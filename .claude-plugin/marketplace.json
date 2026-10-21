@@ -1,0 +1,20 @@
+{
+  "name": "karim-w-skills",
+  "owner": {
+    "name": "karim-w",
+    "email": "karim.wael@gmail.com"
+  },
+  "metadata": {
+    "description": "Agent skills by karim-w",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "go-app",
+      "description": "Opinionated production Go standard for building and reviewing Go services and CLIs.",
+      "source": "./",
+      "strict": false,
+      "skills": ["./skills/go-app"]
+    }
+  ]
+}
