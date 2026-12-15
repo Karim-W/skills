@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Agent skills by karim-w",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "plugins": [
     {
@@ -14,7 +14,45 @@
       "description": "Opinionated production Go standard for building and reviewing Go services and CLIs.",
       "source": "./",
       "strict": false,
-      "skills": ["./skills/go-app"]
+      "skills": [
+        "./skills/go-app"
+      ]
+    },
+    {
+      "name": "principles",
+      "description": "Records the user's principles and rules into files every session loads, so they survive compaction.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/principles"
+      ]
+    },
+    {
+      "name": "always-whiteboard",
+      "description": "Whiteboard a solution with diagrams before building, then implement it as named, ordered specs.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/always-whiteboard"
+      ]
+    },
+    {
+      "name": "code-clarity",
+      "description": "Readable, pretty code: control flow, layout, comments, design from the books, dev overrides, honest verification.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/code-clarity"
+      ]
+    },
+    {
+      "name": "go-monorepo",
+      "description": "Go monorepo layout: apps + pkg, onion layers, intent-named interfaces, stdlib builder HTTP client.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/go-monorepo"
+      ]
     }
   ]
 }
