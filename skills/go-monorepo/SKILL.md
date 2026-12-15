@@ -155,6 +155,7 @@ The steps: log entry → validate or transform → one call through an infrastru
 ## Naming
 
 - snake_case for locals, parameters, unexported functions and fields.
+- Injected dependencies are `_UPPER_SNAKE` fields: `_READER`, `_USERS_REPO`, `_GEOIP`.
 - PascalCase for exported names.
 - UPPER_SNAKE for constants, exported or not.
 - The implementing type is unexported (`client_`, `pipeline`).
