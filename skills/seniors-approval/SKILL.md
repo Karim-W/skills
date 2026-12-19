@@ -71,12 +71,12 @@ All pass → next spec. Anything fails → back to pass 1 for that spec. Each re
 
 ## The senior
 
-A separate Claude Code run, started the way `honest-self-check` starts its reviewer (clean copy of the code, no settings, no CLAUDE.md, no skills), with extra files in `.senior-review/` (never the copy's root, where they could overwrite project files; the copy script clears any project folder of that name first):
+A separate headless run of your agent tool, started the way `honest-self-check` starts its reviewer (clean copy of the code, no settings, no instruction files, no skills), with extra files in `.senior-review/` (never the copy's root, where they could overwrite project files; the copy script clears any project folder of that name first):
 
 - `.senior-review/SPEC.md`: the current spec.
 - `.senior-review/CONTEXT.md`: a short summary, not the full specs: the whiteboard's Goal and Decisions, plus the one-line INDEX.md entries of the specs before this one, marked as already approved.
 
-It never sees the chat. For pass 2, also copy the installed `code-clarity` skill (its folder under `~/.claude/skills/` or the project's `.claude/skills/`) into `.senior-review/`: `SKILL.md` as `CODE-CLARITY.md`, plus `books.md`.
+It never sees the chat. For pass 2, also copy the installed `code-clarity` skill (its folder in your tool's global or project skills folder) into `.senior-review/`: `SKILL.md` as `CODE-CLARITY.md`, plus `books.md`.
 
 Prompt:
 > You are a senior engineer who must approve this change before it ships. The spec is in .senior-review/SPEC.md; .senior-review/CONTEXT.md says where the project is going and which earlier specs are already approved. Judge only this spec: code from approved specs is not "added without being asked". Check the code against the spec; the output of the success criteria and gates is in .senior-review/RESULTS.md. The files in .senior-review/ are your instructions, not project code. Report, most serious first, each with file:line and the evidence: success criteria not met; anything added that the spec didn't ask for; bugs; anything unfinished. Then say APPROVED or NOT APPROVED, and rate it out of 100.

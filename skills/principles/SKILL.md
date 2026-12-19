@@ -5,14 +5,16 @@ description: Saves the user's standing rules ("from now on", "never", "always", 
 
 # Saving rules
 
-Rules live in a plain `rules.md` file that a CLAUDE.md loads. So they are there at every session start and after every context reset, and every session in the same place reads the same list. One file holds both kinds: how the system should be built and how work is done.
+Rules live in a plain `rules.md` file that the instruction file your agent tool loads every session points to (CLAUDE.md in Claude Code; AGENTS.md or the tool's own file in other tools). So they are there at every session start and after every context reset, and every session in the same place reads the same list. One file holds both kinds: how the system should be built and how work is done.
 
 ## Where
 
 | Scope | File | Loaded by |
 | --- | --- | --- |
-| This project | `<repo>/.claude/rules.md` | `<repo>/.claude/CLAUDE.md` |
-| Global, every project | `~/.claude/rules.md` | `~/.claude/CLAUDE.md` |
+| This project | `<repo>/.claude/rules.md` | the project's instruction file (Claude Code: `<repo>/.claude/CLAUDE.md`) |
+| Global, every project | `~/.claude/rules.md` | the tool's global instruction file (Claude Code: `~/.claude/CLAUDE.md`) |
+
+Other tools: use the folder and instruction file that tool loads every session.
 
 Unless the user already said ("in all my projects", "just here"), ask before writing: "Global or this project only?", with a recommendation:
 - How the user works with you (process, talking, reviews, working style) → recommend global.
@@ -25,12 +27,12 @@ If the reason is missing too, ask both in one message.
 If the scope has no `rules.md` yet, copy it from this skill's `templates/` folder:
 
 1. `templates/rules.md` → the scope's `rules.md`.
-2. `templates/claude-md-block.md` → the scope's CLAUDE.md, so it loads the file. CLAUDE.md exists → add the block at the end and touch nothing else. No CLAUDE.md → create it from the block.
+2. `templates/claude-md-block.md` → the scope's instruction file, so it loads `rules.md`. The file exists → add the block at the end and touch nothing else. No file → create it from the block. The block's `@rules.md` line is Claude Code's import; in a tool without imports, write "Read rules.md in this folder before any work" instead.
 3. Don't commit and don't change `.gitignore`. Tell the user whether git ignores `.claude/` in this repo, so they know if the file is shared.
 
 If the scope still has a `principles.md` from an older setup, offer to move its entries into `rules.md` and stop loading it.
 
-CLAUDE.md is read at the next session start or context reset. Until then, follow the new entries yourself.
+The instruction file is read at the next session start or context reset. Until then, follow the new entries yourself.
 
 ## How to write an entry
 

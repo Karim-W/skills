@@ -7,6 +7,7 @@
 #   --project      install into ./.claude/skills (current project) instead of ~/.claude/skills
 #   --dir PATH     install into PATH (any agent's skills folder)
 #   --ref REF      branch or tag to install from (default: main)
+#   --from PATH    install from a local copy of this repo (offline; no download)
 #   --list         list available skills and exit
 #   -h, --help     show this help
 #
@@ -18,6 +19,7 @@ REPO="${SKILLS_REPO:-karim-w/skills}"
 REF="${SKILLS_REF:-main}"
 TARGET="${HOME}/.claude/skills"
 LIST=0
+FROM=""
 SKILLS=""
 
 say() { printf '%s\n' "$*"; }
@@ -32,6 +34,7 @@ Usage: install.sh [options] [skill...]
   --project      install into ./.claude/skills instead of ~/.claude/skills
   --dir PATH     install into PATH (any agent's skills folder)
   --ref REF      branch or tag to install from (default: main)
+  --from PATH    install from a local copy of this repo (offline; no download)
   --list         list available skills and exit
   -h, --help     show this help
 
@@ -53,6 +56,11 @@ while [ $# -gt 0 ]; do
 		REF="$2"
 		shift
 		;;
+	--from)
+		[ $# -ge 2 ] || die "--from needs a path"
+		FROM="$2"
+		shift
+		;;
 	--list) LIST=1 ;;
 	-h | --help) usage ;;
 	-*) die "unknown option: $1" ;;
@@ -61,29 +69,36 @@ while [ $# -gt 0 ]; do
 	shift
 done
 
-command -v curl >/dev/null 2>&1 || die "curl is required"
-command -v tar >/dev/null 2>&1 || die "tar is required"
+if [ -n "$FROM" ]; then
+	SRC="$FROM/skills"
+	ORIGIN="$FROM"
+else
+	command -v curl >/dev/null 2>&1 || die "curl is required"
+	command -v tar >/dev/null 2>&1 || die "tar is required"
 
-URL="${SKILLS_TARBALL_URL:-https://codeload.github.com/${REPO}/tar.gz/${REF}}"
+	URL="${SKILLS_TARBALL_URL:-https://codeload.github.com/${REPO}/tar.gz/${REF}}"
 
-TMP="$(mktemp -d 2>/dev/null || mktemp -d -t skills)"
-trap 'rm -rf "$TMP"' EXIT INT TERM
+	TMP="$(mktemp -d 2>/dev/null || mktemp -d -t skills)"
+	trap 'rm -rf "$TMP"' EXIT INT TERM
 
-curl -fsSL "$URL" | tar -xz -C "$TMP" --strip-components=1 ||
-	die "could not download ${REPO}@${REF}"
+	curl -fsSL "$URL" | tar -xz -C "$TMP" --strip-components=1 ||
+		die "could not download ${REPO}@${REF}"
 
-SRC="$TMP/skills"
-[ -d "$SRC" ] || die "no skills/ folder in ${REPO}@${REF}"
+	SRC="$TMP/skills"
+	ORIGIN="${REPO}@${REF}"
+fi
+
+[ -d "$SRC" ] || die "no skills/ folder in ${ORIGIN}"
 
 AVAILABLE=""
 for d in "$SRC"/*/; do
 	[ -f "${d}SKILL.md" ] || continue
 	AVAILABLE="$AVAILABLE $(basename "$d")"
 done
-[ -n "$AVAILABLE" ] || die "no skills found in ${REPO}@${REF}"
+[ -n "$AVAILABLE" ] || die "no skills found in ${ORIGIN}"
 
 if [ "$LIST" -eq 1 ]; then
-	say "Skills in ${REPO}@${REF}:"
+	say "Skills in ${ORIGIN}:"
 	for s in $AVAILABLE; do say "  $s"; done
 	exit 0
 fi

@@ -21,7 +21,7 @@ Ask, in one message, each with a recommended answer:
 ## Run one pass
 
 1. Before copying, check the new files not yet committed (`git status --short`) for secrets (keys, tokens, credentials). Anything that holds one: tell the user and leave it out.
-2. Copy the code with [blind-copy.sh](blind-copy.sh) and start the reviewer, in one bash script, so the copy is deleted even if the run fails:
+2. Copy the code with [blind-copy.sh](blind-copy.sh) and start the reviewer, in one bash script, so the copy is deleted even if the run fails. Tested example for Claude Code:
    ```
    #!/usr/bin/env bash
    set -euo pipefail
@@ -34,8 +34,9 @@ Ask, in one message, each with a recommended answer:
    ```
    - The script's header says what it copies and leaves out: no ignored files, no nested repos, no symlinks, no `.env*` (keeps `*.example`), no CLAUDE.md, AGENTS.md or `.claude/` at any depth. The copy is its own git repo, so the reviewer can't reach the project.
    - If the user said yes to including rules and specs, copy them into `"$S/.senior-review/"` and add to the prompt: "The project's rules and specs are in .senior-review/; also check the code against them."
-3. The reviewer is a separate Claude Code run with no CLAUDE.md, skills, plugins, hooks, connectors or memory, and only read tools. Not a subagent: subagents inherit this session's context files.
-   - `--tools` decides which tools exist; `--allowedTools` alone only skips prompts and leaves write tools in place.
+3. The reviewer is a separate headless run of your agent tool with no instruction files, skills, plugins, hooks, connectors or memory, and only read tools. Not a subagent: subagents inherit this session's context files.
+   - Other tools: use that tool's own headless mode with the same limits. If the tool can't start a run without its instruction files or with read-only tools, tell the user the review is not fully blind, and how.
+   - Claude Code: `--tools` decides which tools exist; `--allowedTools` alone only skips prompts and leaves write tools in place.
    - To let the reviewer run the project's build and tests, add `Bash` to `--tools` and allow only those commands: `--allowedTools "Bash(go test:*)"`.
    - Claude Code still passes in the account's email address; nothing else about the user.
 4. The reviewer prompt holds only this, never the task, the conversation or your opinion:

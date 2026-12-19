@@ -18,16 +18,38 @@ Agent skills by [karim-w](https://github.com/karim-w). Plain `SKILL.md` folders 
 
 ## Install
 
-### Claude Code (plugin marketplace)
+Every skill is a folder with a `SKILL.md`, in the open [Agent Skills](https://agentskills.io/) format, so any agent tool that reads that format can use them. Pick the way in that fits your tool.
+
+### Claude Code
+
+One line per skill (Claude Code 2.1.275 or later):
 
 ```
-/plugin marketplace add karim-w/skills
-/plugin install go-monorepo@karim-w-skills
+/plugin install principles --marketplace Karim-W/skills
+/plugin install always-whiteboard --marketplace Karim-W/skills
+/plugin install what-i-say-is-not-gospel --marketplace Karim-W/skills
+/plugin install honest-self-check --marketplace Karim-W/skills
+/plugin install seniors-approval --marketplace Karim-W/skills
+/plugin install always-call-me-out --marketplace Karim-W/skills
+/plugin install always-clean-up-after-yourself --marketplace Karim-W/skills
+/plugin install code-clarity --marketplace Karim-W/skills
+/plugin install go-monorepo --marketplace Karim-W/skills
 ```
 
-Updates arrive when the marketplace refreshes.
+Older Claude Code: `/plugin marketplace add Karim-W/skills`, then `/plugin install <skill>@karim-w-skills`. Updates arrive when the marketplace refreshes. `seniors-approval` brings `always-whiteboard`, `code-clarity` and `honest-self-check` with it, because it uses them.
 
-### Script (any agent)
+### Any other agent tool
+
+```sh
+npx skills add Karim-W/skills        # this project; finds your installed agent tools
+npx skills add Karim-W/skills -g     # every project
+```
+
+[`skills`](https://github.com/vercel-labs/skills) is a separate installer that knows where each agent tool keeps its skills.
+
+### No Node, or offline
+
+[`install.sh`](install.sh) needs only `sh`, plus `curl` and `tar` to download:
 
 ```sh
 # all skills -> ~/.claude/skills
@@ -39,14 +61,22 @@ curl -fsSL https://raw.githubusercontent.com/karim-w/skills/main/install.sh | sh
 # into the current project (./.claude/skills)
 curl -fsSL https://raw.githubusercontent.com/karim-w/skills/main/install.sh | sh -s -- --project go-monorepo
 
-# into another agent's skills folder
-curl -fsSL https://raw.githubusercontent.com/karim-w/skills/main/install.sh | sh -s -- --dir ~/path/to/skills go-monorepo
+# into any agent tool's skills folder
+curl -fsSL https://raw.githubusercontent.com/karim-w/skills/main/install.sh | sh -s -- --dir ~/path/to/skills
 
 # pin a release
-curl -fsSL https://raw.githubusercontent.com/karim-w/skills/main/install.sh | sh -s -- --ref v1.0.0 go-monorepo
+curl -fsSL https://raw.githubusercontent.com/karim-w/skills/main/install.sh | sh -s -- --ref v1.2.0
+
+# offline: from a copy of this repo, no download
+sh install.sh --from /path/to/skills-repo --dir ~/path/to/skills
 ```
 
-Run it again to update. Needs `curl` and `tar`. Prefer to read it first? It's [`install.sh`](install.sh), under 120 lines.
+Run it again to update. Prefer to read it first? It's under 120 lines.
+
+### Notes for other tools
+
+- Some skills write to `.claude/` folders (specs, rules). They work in any tool; the folder name stays the same everywhere.
+- `honest-self-check` and `seniors-approval` start a separate, blind reviewer. The tested command is for Claude Code; in other tools the skill uses that tool's headless mode and says so if it can't run fully blind.
 
 ## Use
 
