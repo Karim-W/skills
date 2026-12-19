@@ -53,6 +53,15 @@
       "skills": [
         "./skills/what-i-say-is-not-gospel"
       ]
+    },
+    {
+      "name": "honest-self-check",
+      "description": "Blind code review by a fresh agent with no task, chat, specs or rules in its context; self-rating after every build.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/honest-self-check"
+      ]
     }
   ]
 }
