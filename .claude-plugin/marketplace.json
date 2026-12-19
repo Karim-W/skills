@@ -6,15 +6,92 @@
   },
   "metadata": {
     "description": "Agent skills by karim-w",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "plugins": [
     {
-      "name": "go-app",
-      "description": "Opinionated production Go standard for building and reviewing Go services and CLIs.",
+      "name": "principles",
+      "description": "Records the user's standing rules into a rules.md every session loads, so they survive compaction.",
       "source": "./",
       "strict": false,
-      "skills": ["./skills/go-app"]
+      "skills": [
+        "./skills/principles"
+      ]
+    },
+    {
+      "name": "always-whiteboard",
+      "description": "Whiteboard a solution with diagrams before building, then implement it as named, ordered specs.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/always-whiteboard"
+      ]
+    },
+    {
+      "name": "code-clarity",
+      "description": "Code people of any skill level can read and change: a measurable readability bar, lean pass first and polish pass last, plain over clever, no hidden behaviour, open for extension.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/code-clarity"
+      ]
+    },
+    {
+      "name": "go-monorepo",
+      "description": "Go monorepo layout: apps + pkg, onion layers, intent-named interfaces, stdlib builder HTTP client.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/go-monorepo"
+      ]
+    },
+    {
+      "name": "what-i-say-is-not-gospel",
+      "description": "Treats the user's words as signal to generalise from, not decrees: examples stay examples, products are built for many.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/what-i-say-is-not-gospel"
+      ]
+    },
+    {
+      "name": "honest-self-check",
+      "description": "Blind code review by a fresh agent with no task, chat, specs or rules in its context; self-rating after every build.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/honest-self-check"
+      ]
+    },
+    {
+      "name": "seniors-approval",
+      "description": "Builds an approved plan spec by spec; each spec passes make-it-work, make-it-good and make-it-fast loops, a security audit and a load test, and needs a separate senior reviewer's approval.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/seniors-approval",
+        "./skills/always-whiteboard",
+        "./skills/code-clarity",
+        "./skills/honest-self-check"
+      ]
+    },
+    {
+      "name": "always-call-me-out",
+      "description": "Challenges the user's ideas instead of agreeing: finds the weakest point, shows what else it affects, pushes back with a concrete alternative until both agree.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/always-call-me-out"
+      ]
+    },
+    {
+      "name": "always-clean-up-after-yourself",
+      "description": "Tracks every file, folder, build output, container and process made while working, and deletes exactly those at the end; never by pattern.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/always-clean-up-after-yourself"
+      ]
     }
   ]
 }
