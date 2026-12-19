@@ -1,93 +1,140 @@
 ---
 name: code-clarity
-description: How to write code the user can read, review and be proud of. Use whenever writing, changing or reviewing code in any language. Covers readability, prettiness, control flow, layout, comments, design theory, tests, dev overrides and how to verify and report changes.
+description: How to write code that people of any skill level can read, follow and change. Use whenever writing, changing or reviewing code in any language. Covers the readability bar, working in two passes (lean first, polish last), a design pass using design patterns, plain over clever, what "verbose" and "black magic" mean, coupling, extension, comments and layout.
 ---
 
 # Code clarity
 
-## Laws, in order
+Code is written for people of mixed skill, not for other AIs.
+Plain and small beats clever and complete.
+Write like a software engineer, not only a coder: low-level machinery spread through the codebase is slop. Put it behind a small, pretty interface or a design pattern (see the design pass).
 
-1. **Readable.** A developer with 1.5 years of experience finds their way around the codebase in 30 minutes. A non-developer can follow the flow.
-2. **Pretty.** Code worth showing off. Not verbose, no black magic.
+When rules pull apart: security and correct behaviour first, then readable, then fast.
 
-When something else competes with these, these win.
+## The bar
 
-## Design from theory, not habit
+- A developer with 1.5 years of experience can find their way around and make a change in under an hour.
+- Any behaviour is understood in 1–2 jumps (go to definition), 3 at most.
+- Follow by hand: pick any input and follow it from where it enters to where it ends. At each step you can see what goes in and what comes out, right at the call.
+- From a log line, someone who never saw the code finds the step that failed.
 
-Much of the code in training data is beginner code, so habits from it are suspect.
+## Two passes
 
-1. Recall how the books in [books.md](books.md) say to shape it.
-2. Then look at how it is commonly implemented.
-3. Draft it.
-4. Review the draft against the books before showing it.
+1. **Lean pass:** as few lines as possible. A plain error check that says what failed in a few words (`find user: %w`). An error log only where the error is finally handled. Safety stays in: login and permission checks, anything that could lose data, and making user input safe before it goes into another system (SQL, shell commands, email headers, HTML).
+2. **Polish pass:** the last step of a feature, planned and shown to the user. Adds richer errors and error codes, more logs, input checks, config mapping.
 
-If the books conflict with each other or with the user's rules, or suggest an optimisation the user hasn't asked for, don't decide. Present the options and let the user pick.
+Fewest lines never means clever code. Plain steps beat a chain of calls the reader must picture in their head.
 
-Design for today, open for extension: leave a seam (an interface, a constructor) where a second variant is plausible, but don't build the second variant.
+## Plain over clever
 
-## Control flow
+"Black magic" is anything a reader can't follow without knowing a trick:
+- clever one-liners, long call chains, heavy generics, reflection;
+- hidden flow: work started where you can't see it, global state, code that runs on import;
+- a name that hides what the code does;
+- a special value that changes the meaning (an empty string meaning "all"). Use a separate, named function instead.
 
-- Early returns first. `else` is allowed, but an early return is preferred.
-- Prefer `GetOrDefault`-style helpers over branching to pick a value.
-- Nesting depth 2 at most. Depth 3 means rethink the function.
-- Loops nested 2 deep at most.
-- A function reads like a sequence diagram: step, step, step, return.
-- No function that fans out into dozens of calls.
+Use the plain form instead. For patterns, see the design pass.
 
-## Layout
+## Design pass
 
-- A call and its error check are one block, with no blank line between them. Put one blank line between steps. The blank lines mark the steps; comments don't.
-- Files of 100–150 lines, about one function per file.
-- No mapper or transformer functions left dangling at package level. Transform where the data changes hands. If a transform needs its own function, the design is off.
+Most code you learned from is small hobby apps. Think like a software engineer, not only a coder.
 
-## Abstractions
+1. Work out a plain solution first.
+2. Then check it against everything in the design books in [books.md](books.md): every design pattern they describe (creational, structural, behavioural, architectural), SOLID and dependency injection. Don't stop at the few patterns that are well known or that the user has mentioned; a less known one may fit better.
+3. Use a pattern when it hides machinery behind a small API, often in its own package, so the reader has less to hold. Keep plain code when the pattern adds jumps and hides nothing.
+4. Name each pattern you used in the report, in one line with why it fits, so the user knows it's there. A pattern the user may not know gets one extra line on what it does.
 
-- No black magic. The name says exactly what it does, and the definition reads like the rest of the code.
-- If something can't be made pretty where it lives (complex concurrency, for example), package it behind a pretty API in a reusable package.
-- If the design forces ugly or complex code, the design is wrong. Propose a redesign, breaking changes included, and let the user decide. Don't stack new code on a bad base.
+## Not verbose
+
+Verbose means:
+- **Over-guarded:** checks for things that can't happen. Check input once where it enters; trust it inside.
+- **Mapping that adds nothing:** data copied into another shape just to pass it on. Use the data where it is.
+- **Spin-off functions:** a simple thing split into many tiny functions, or one function doing too much. Split at the real steps.
+
+## Only what was asked
+
+- No hidden limits, defaults, allow-lists or hard-coded values the user didn't ask for. If one seems needed, ask.
+- Nothing tied to one person's setup (their machine, account, plan). Build for any user.
+
+## Change inside the existing code
+
+- Make small changes inside the code that's there. Never rewrite or restyle what the user wrote.
+- Follow the patterns the codebase already uses (how packages are shaped, how things are built). A new part looks like its neighbours.
+- New names follow the naming style already in the code.
+- If the existing design forces ugly code, say so and propose a redesign. Let the user decide.
+
+## Few walls
+
+- Parts talk through small interfaces, not each other's insides. A change stays in one place.
+- Complex concurrency lives behind a simple API, not inline.
+- Set things up with builders at startup; keep runtime code as plain functions.
+
+## Open for extension
+
+- An interface is named for the kind of thing, not one instance: `Notifier.Send(ctx, msg)`, not `EmailClient.SendViaSMTP(...)`.
+- Build one implementation today. A new feature adds an implementation or a step; it doesn't rewrite the old one.
+- Before settling a design, ask: what will the next 2 features need? Make sure they fit without a rewrite.
+
+## Fast without fuss
+
+- No needless copies, locks or allocations on paths that run per request.
+- Nothing slow blocks the request path. No polling when an event or a signal works.
+- Background work starts in one visible place and has a limit (one worker, a fixed pool). Never one new background task per item. Say in the report that it runs in the background.
 
 ## Comments
 
-- Only for a why that the names and the code can't show (for example, why a loop runs backwards).
-- No documentation in comments. No file headers.
+- The code explains itself. Comment only the truly tricky part, and say why, not what.
+- No file headers, no docs repeating the code.
 
-## Logging
+## Layout
 
-- Debug on function entry with a non-sensitive identifier. Never log secrets or personal data.
-- Debug on success. Error on failure.
-- Info only for what support must see (for example, an unexpected empty result) and for lifecycle events: start, config loaded, shutdown.
+- Early return over else. Nesting 2 deep at most.
+- Files of 100–150 lines. Split by meaning, not by size alone.
+- Blank lines mark the steps of a function. A call and its error check stay together.
 
-## Tests
+## Example: lean pass
 
-- Tests I write go in a `test_local/` folder in the package, in files named `*_local_test.go`. They stay out of git.
-- Tests that are committed or run in CI are written or dictated by the user.
+Before:
+```go
+func GetUserName(repo UserRepo, id string) (string, error) {
+	if repo == nil {
+		return "", errors.New("repo is nil")
+	}
+	if id == "" {
+		return "", errors.New("id is empty")
+	}
+	user, err := repo.FindByID(id)
+	if err != nil {
+		var nf *NotFoundError
+		if errors.As(err, &nf) {
+			return "", fmt.Errorf("user %s not found: %w", id, err)
+		}
+		return "", fmt.Errorf("failed to find user: %w", err)
+	}
+	dto := toUserDTO(user)
+	return dto.Name, nil
+}
+```
 
-## Tooling
+After:
+```go
+func GetUserName(repo UserRepo, id string) (string, error) {
+	user, err := repo.FindByID(id)
+	if err != nil {
+		return "", fmt.Errorf("find user: %w", err)
+	}
+	return user.Name, nil
+}
+```
 
-- No Makefile. Use plain commands the user knows.
-
-## Security and dev overrides
-
-- Secure by default.
-- Every control has its own override for development (`SKIP_AUTH`, `SKIP_MTLS`, ...), read from ENV.
-- All overrides are read in one place in the app's config.
-- At startup, log a WARN listing every control that is off.
-- Each control is enforced in exactly one place. Before changing one, find every place that enforces it.
-
-## Verifying and reporting
-
-- Say "works" only after testing through the real entry point with the real config: the deployed path, not just the function that changed.
-- Report what was run and what it showed. If something was not tested, say so.
+Gone: guards for things that can't happen, a branch per error type, a mapping step that added nothing.
 
 ## Before showing code
 
-Check:
-
-- [ ] A developer with 1.5 years of experience can follow it.
-- [ ] Each function reads top to bottom as steps.
-- [ ] Nesting is 2 or less.
-- [ ] Files are 150 lines or less.
-- [ ] No comment explains what.
-- [ ] No dangling helper functions.
-- [ ] Nothing was added that the user didn't ask for.
-- [ ] Every book conflict was put to the user.
+- [ ] A 1.5-year developer could change this in under an hour.
+- [ ] Every behaviour is 3 jumps or fewer from where it starts.
+- [ ] No guard, mapping or helper that adds nothing.
+- [ ] No limit, default or feature the user didn't ask for.
+- [ ] Existing code kept in its own style.
+- [ ] A second kind of the same thing fits without a rewrite.
+- [ ] Design pass done: patterns from the books considered, each one used is named.

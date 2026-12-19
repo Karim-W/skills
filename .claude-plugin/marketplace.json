@@ -11,7 +11,7 @@
   "plugins": [
     {
       "name": "principles",
-      "description": "Records the user's principles and rules into files every session loads, so they survive compaction.",
+      "description": "Records the user's standing rules into a rules.md every session loads, so they survive compaction.",
       "source": "./",
       "strict": false,
       "skills": [
@@ -29,7 +29,7 @@
     },
     {
       "name": "code-clarity",
-      "description": "Readable, pretty code: control flow, layout, comments, design from the books, dev overrides, honest verification.",
+      "description": "Code people of any skill level can read and change: a measurable readability bar, lean pass first and polish pass last, plain over clever, no hidden behaviour, open for extension.",
       "source": "./",
       "strict": false,
       "skills": [
@@ -43,6 +43,15 @@
       "strict": false,
       "skills": [
         "./skills/go-monorepo"
+      ]
+    },
+    {
+      "name": "what-i-say-is-not-gospel",
+      "description": "Treats the user's words as signal to generalise from, not decrees: examples stay examples, products are built for many.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/what-i-say-is-not-gospel"
       ]
     }
   ]

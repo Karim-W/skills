@@ -1,6 +1,6 @@
 ---
 name: go-monorepo
-description: How to structure and write Go in the user's monorepo style (apps + pkg, onion layers, intent-named interfaces, stdlib builder HTTP client). Use whenever creating or changing Go code, packages or apps, and with code-clarity, which covers readability and prettiness.
+description: Where Go code goes and what shape it takes in the user's monorepo (apps + pkg folders, layers that import less the deeper they go, interfaces named for what the caller wants, a standard-library HTTP client builder). Also covers logging, dev switches, tests and linting. Use whenever creating or changing Go code, packages or apps, together with code-clarity, which covers how code reads.
 ---
 
 # Go monorepo
@@ -18,7 +18,7 @@ apps/
       config/  constants/  contracts/  handlers/  usecases/  repositories/
 pkg/
   domains/                       module; <domain>/ sub-packages: models the apps reason about
-  infrastructure/                module; <pillar>/ sub-packages: what the app can't start without (logger, http client, db, redis, metrics)
+  infrastructure/                module; one sub-package per thing the app can't start without (logger, http client, db, redis, metrics)
   utils/                         module; <area>/ sub-packages: helpers that extend a type (strs.Pad)
   services/
     <name>/                      module each: reusable mechanics (pipelines, runners, oauth)
@@ -36,29 +36,29 @@ Modules:
 ## Where does this code go?
 
 ```
-a model my app reasons about ──────────► pkg/domains/<domain>
+a model the app reasons about ─────────► pkg/domains/<domain>
 the shape of an external system ───────► pkg/transports/<protocol>/<system>
-a pillar the app can't start without ──► pkg/infrastructure
-a reusable mechanic ───────────────────► pkg/services
+something the app can't start without ─► pkg/infrastructure
+reusable machinery ────────────────────► pkg/services
 a helper that extends a type ──────────► pkg/utils/<area>
-what my API accepts and returns ───────► apps/<app>/internal/contracts
+what the API accepts and returns ──────► apps/<app>/internal/contracts
 a business decision ───────────────────► apps/<app>/internal/usecases
 persistence ───────────────────────────► apps/<app>/internal/repositories
-glue that fits nowhere ────────────────► design smell: stop and rethink
+glue that fits nowhere ────────────────► the design is off: stop and rethink
 ```
 
 ## Layers
 
-- Onion: outer layers (handlers, usecases) import many packages. The deeper the layer, the fewer imports, except external drivers (postgres and the like).
-- `pkg` packages are lego blocks: each stands alone and is reusable in another repo.
+- Like an onion: outer layers (handlers, usecases) import many packages. The deeper the layer, the fewer imports it has. Drivers for outside systems (postgres and the like) are the exception.
+- Each `pkg` package is a building block: it stands alone and works in another repo too.
 - No third-party imports in `pkg` without the user's OK. Standard library first. Drivers for external systems (postgres and the like) also need the OK.
-- Business logic is never shared between apps. Duplicate it (WET) instead of coupling apps.
+- Business logic is never shared between apps. Copy it instead of tying apps together.
 
 ## The interface rule
 
-The interface speaks the caller's language; the implementation hides the callee's.
+The interface uses the caller's words. The implementation hides the details of the system it calls.
 
-- Method names state intent: `ResolveLatLongFromIP(ctx, ip) (Location, error)`, `CreateProfile(ctx, p)`.
+- Method names say what the caller wants: `ResolveLatLongFromIP(ctx, ip) (Location, error)`, `CreateProfile(ctx, p)`.
 - Hosts, paths, API versions, wire formats and unmarshal targets never cross the interface.
 - Endpoints and versions are unexported UPPER_SNAKE constants in the package, so an upstream change stays inside one package.
 
@@ -73,19 +73,21 @@ pkg/<layer>/<name>/
     init.go          private struct + exported constructor
     <method>.go      one file per method
     models.go        private wire types (transports)
-    test_local/      my tests, *_local_test.go
+    test_local/      local tests, *_local_test.go
 ```
 
 Export only the interface, its models, the errors and the constructor.
 
 ## Function shape
 
+Polish-pass shape (see `code-clarity`, two passes). In the lean pass, drop the logs and keep one plain error check per call.
+
 ```go
 func (c *client_) ResolveLatLongFromIP(ctx context.Context, ip string) (Location, error) {
-	l := c.l.With(logger.String("operation", "resolve_lat_long_from_ip"))
+	l := c._LOGGER.With(logger.String("operation", "resolve_lat_long_from_ip"))
 	l.Debug("resolving location")
 
-	res := c.http.TTP(ctx, c.base_url+RESOLVE_PATH).
+	res := c._HTTP.TTP(ctx, c.base_url+RESOLVE_PATH).
 		AddQuery("ip", ip).
 		AddBearerAuth(c.token).
 		Get()
@@ -125,7 +127,10 @@ The steps: log entry → validate or transform → one call through an infrastru
   load config → build infra → build transports and repositories → build usecases → build handlers → start runners → wait for the signal → shut down in reverse order.
 - `config`:
   - Read from ENV, never from a file, unless the app's spec says otherwise (GitOps-driven apps).
-  - Dev overrides are read here too.
+  - Unknown keys never stop the app from starting.
+  - Dev switches are read here too.
+  - Secrets are injected at startup, never written in code or committed files.
+- `constants`: fixed app defaults (sizes, timeouts) that aren't meant to be configured.
 - `contracts`: what this app's API accepts and returns. Handlers map contracts to domain models.
 - `handlers`:
   - Tied to their protocol (HTTP, gRPC, WebSocket).
@@ -138,22 +143,66 @@ The steps: log entry → validate or transform → one call through an infrastru
   - Never calls another public usecase method. A private helper only when there is a reason for it.
 - `repositories`:
   - Raw SQL, no ORM, behind an interface so it can be mocked.
-  - Every write runs in a transaction.
+  - List every column. Never `SELECT *`.
+  - Every write runs in a transaction. Choose the transaction level on purpose.
+  - When two writers can race for the same rows, lock them in SQL (`SELECT ... FOR UPDATE`).
 
 ## Errors
 
 - Packages export `ERR_*` values.
 - Usecases pass errors through unchanged. Check with `errors.Is` only when a specific error needs its own flow.
 - Handlers map errors to protocol status codes.
+- No panics at runtime. Return errors; startup errors are returned up to `main`.
+- Polish pass: clients get only a status code and an error ID, never internal details. The error log line carries the same ID next to the real error.
 
 ## Concurrency
 
 - `context.Context` is the first parameter of everything that blocks.
 - Graceful shutdown everywhere.
-- Complex concurrency goes in a `pkg/services` package behind a pretty API (like pipeliner or runners), never inline in a usecase.
+- Complex concurrency goes in a `pkg/services` package behind a simple API, never inline in a usecase.
+
+## Logging
+
+Lean pass: one error log where the error is finally handled. The rest below is added in the polish pass.
+
+- Debug on function entry with a non-sensitive identifier. Never log secrets or personal data.
+- Debug on success. Error on failure.
+- Info only for what support must see (for example, an unexpected empty result) and for lifecycle events: start, config loaded, shutdown.
+
+## Security and dev switches
+
+- Secure by default.
+- Every security control has its own switch to turn it off in development (`SKIP_AUTH`, `SKIP_MTLS`, ...), read from ENV.
+- All switches are read in one place: the app's `config`.
+- At startup, log a WARN listing every control that is off.
+- Each control is enforced in exactly one place. Before changing one, find every place that enforces it.
+
+## Tests
+
+- Tests you write go in a `test_local/` folder in the package, in files named `*_local_test.go`. They stay out of git.
+- Tests that are committed or run in CI are written or dictated by the user.
+- Table tests.
+- Failure cases actually run (a dependency that is down, a bad input). Never skip them.
+- Not everything mocked: one cheap end-to-end run against the real dependencies before calling a feature done.
+- Keep a numbered list of test cases in the repo (number, path, function, what it covers), so missing cases are easy to see.
+
+## Linting
+
+The number limits from `code-clarity` (nesting ≤ 2, files ≤ 150 lines) and import aliases are checked by golangci-lint, not from memory.
+
+- At the start of Go work in a repo:
+  - `golangci-lint --version` fails → ask once, then install: `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest`.
+  - No `.golangci.yml` at the repo root → ask once, then copy this skill's [golangci.yml](golangci.yml) there as `.golangci.yml`.
+- Before saying Go code is done, lint every module and fix every finding:
+  ```
+  for d in $(go list -m -f '{{.Dir}}'); do (cd "$d" && golangci-lint run ./...); done
+  grep -rniE --include='*.go' --include='*.sql' 'select[[:space:]]+\*' .
+  ```
+  The `grep` must print nothing.
 
 ## Naming
 
+- No import aliases. Name your own packages so they don't clash with the standard library (`httpx`, not `http`).
 - snake_case for locals, parameters, unexported functions and fields.
 - Injected dependencies are `_UPPER_SNAKE` fields: `_READER`, `_USERS_REPO`, `_GEOIP`.
 - PascalCase for exported names.

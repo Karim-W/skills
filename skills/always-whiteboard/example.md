@@ -37,21 +37,21 @@ Whiteboard: whiteboard.md
 Depends on: none
 
 ## Goal
-Per-IP token bucket middleware wrapping the mux.
+Limit requests per client IP, in a layer in front of every handler.
 ## Changes
 - New ratelimit.go; main.go wraps the mux.
-## Contract
+## Interface
 - Over limit → 429, header Retry-After: <seconds>, body "too many requests".
 ## Behaviour
 - State: map ip -> {tokens, last_refill, last_seen}, one mutex.
 - Background: cleanup goroutine every minute drops buckets idle > 3 min.
-## Out of scope
+## Left out
 - Proxy headers, shared limits across instances.
 ## Acceptance
 - `go test ./...` passes.
 - 15 quick `curl localhost:8080/hello`: first 10 → 200, rest → 429 with Retry-After.
 - After 2 s, `curl localhost:8080/hello` → 200.
-## Verification result
+## Check results
 ```
 
 ## Spec done report

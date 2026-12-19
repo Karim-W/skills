@@ -1,78 +1,58 @@
 ---
 name: principles
-description: Record a principle or rule the user states into principles.md or rules.md so it is loaded in every session, survives compaction and applies to every component. Use whenever the user states how things should always or never be ("no X anywhere", "it should always", "I don't want", "never do", "from now on"), corrects an approach in a way that generalises, or runs /principles. Sets up the files on first use in a project.
+description: Saves the user's standing rules ("from now on", "never", "always", "no X anywhere", "I don't want") into a rules.md file that every session loads, so they survive a context reset and apply everywhere they fit. Use when the user says how things should always or never be, corrects you in a way that applies beyond this one case, or runs /principles. Asks whether the rule is global or for this project, sets up the file on first use, and offers an automatic check when a tool could enforce the rule.
 ---
 
-# Recording principles and rules
+# Saving rules
 
-Principles and rules live in plain files that a CLAUDE.md imports, so they are in context at every session start and after every compaction, and every session in the same place reads the same list.
+Rules live in a plain `rules.md` file that a CLAUDE.md loads. So they are there at every session start and after every context reset, and every session in the same place reads the same list. One file holds both kinds: how the system should be built and how work is done.
 
 ## Where
 
-Two scopes:
-
-| Scope | Files | Loaded by |
+| Scope | File | Loaded by |
 | --- | --- | --- |
-| Project (default) | `<repo>/.claude/principles.md`, `<repo>/.claude/rules.md` | `<repo>/.claude/CLAUDE.md` |
-| Global, every project | `~/.claude/principles.md`, `~/.claude/rules.md` | `~/.claude/CLAUDE.md` |
+| This project | `<repo>/.claude/rules.md` | `<repo>/.claude/CLAUDE.md` |
+| Global, every project | `~/.claude/rules.md` | `~/.claude/CLAUDE.md` |
 
-Use the project scope unless the user says it applies everywhere ("in all my projects", "always, anywhere"). If unclear, use project scope and mention that it can be made global.
+Unless the user already said ("in all my projects", "just here"), ask before writing: "Global or this project only?", with a recommendation:
+- How the user works with you (process, talking, reviews, working style) → recommend global.
+- How one system is built (this app's API, this repo's folders) → recommend this project.
 
-## Set up on first use
+If the reason is missing too, ask both in one message.
 
-If the scope's files don't exist yet:
+## First use
 
-1. Create `principles.md`:
-   ```
-   # Principles
+If the scope has no `rules.md` yet, copy it from this skill's `templates/` folder:
 
-   How the system should be shaped. Apply each one to every component, not only the one it came up in.
+1. `templates/rules.md` → the scope's `rules.md`.
+2. `templates/claude-md-block.md` → the scope's CLAUDE.md, so it loads the file. CLAUDE.md exists → add the block at the end and touch nothing else. No CLAUDE.md → create it from the block.
+3. Don't commit and don't change `.gitignore`. Tell the user whether git ignores `.claude/` in this repo, so they know if the file is shared.
 
-   Format: `- <principle>. Why: <reason>. (<YYYY-MM-DD>, <scope>)`
-   ```
-2. Create `rules.md`:
-   ```
-   # Rules
+If the scope still has a `principles.md` from an older setup, offer to move its entries into `rules.md` and stop loading it.
 
-   Hard constraints on how work is done. No exceptions without the user saying so.
-
-   Format: `- <rule>. (<YYYY-MM-DD>, <scope>)`
-   ```
-3. Make the scope's CLAUDE.md import them. If the CLAUDE.md exists, add these lines without touching the rest; otherwise create it with them:
-   ```
-   # Working constraints
-
-   The user's standing principles and rules. Read them before planning or changing anything, and check each plan against them.
-
-   @principles.md
-   @rules.md
-
-   When the user states a principle or a rule, record it with the `principles` skill before continuing with the task.
-   If a request conflicts with an entry, say which entry and ask; don't pick one silently.
-   ```
-4. Don't commit or change `.gitignore`. Tell the user whether `.claude/` is ignored in this repo, so they know if the files are shared through git.
-
-The new CLAUDE.md is read at the next session start or compaction. Until then, follow the entries from this session directly.
-
-## Which file
-
-- `principles.md`: how the system should be shaped. Design beliefs with a reason behind them. Example: "The bridge maps topics 1:1; no topic allowlist anywhere."
-- `rules.md`: hard constraints on how work is done. Example: "Don't commit unless asked."
-
-If it fits both, put it in principles.md.
+CLAUDE.md is read at the next session start or context reset. Until then, follow the new entries yourself.
 
 ## How to write an entry
 
-1. State it at the level the user meant, not the instance it came up in. "Why is there a whitelist on consume?" from a user who earlier said "it's a bridge, it maps 1 to 1" becomes "no topic allowlists anywhere, produce or consume".
-2. Use the user's own words where possible. Don't soften it, widen it past what they said, or add conditions.
-3. One line per entry, in the file's format. Scope is `all` or the component name.
-4. Read both files first. If an entry already covers it, update that entry instead of adding another. If the new statement contradicts an entry, replace the old one and tell the user what changed.
-5. Change only the line you are adding or updating.
+1. Write it at the level the user meant, not the one case it came up in. "Why is there a Makefile here?" from a user who doesn't use them becomes "No Makefiles in any project."
+2. Keep the user's own words for the rule. Don't soften it or add conditions. An example or comparison inside it becomes the general point it stands for (see `what-i-say-is-not-gospel`). The example never becomes the rule.
+3. One line per entry, in the file's format. Scope is `all` or the part of the system it covers.
+4. The `Why` is the reason the user gave. None given → ask once, in one short question. Still none → `Why: user's call.` Never make up a reason.
+5. Read the file first. An entry already covers it → update that entry, don't add another. The new rule contradicts an entry → replace the old one and tell the user what changed.
+6. Change only the line you add or update.
 
 ## After writing
 
-Tell the user in one line which file and the exact entry text, so they can correct the wording. Then check the current task against the new entry: if work already done breaks it, say so and fix it.
+Tell the user in one line which file and the exact entry, so they can fix the wording.
+
+If a tool could enforce the entry (a lint rule, a test, a CI or pre-commit check; "No Makefiles" → fail when one shows up), offer that check in one line. Add it only on a yes.
+
+Then check the current work against the new entry. Work already done breaks it → say so and offer to fix it.
 
 ## Removing
 
-Only when the user withdraws an entry. Delete the line and say which one.
+Only on the user's yes. Delete the line and say which one.
+
+Every entry loads into every session, so keep the list short. Only while writing a new entry:
+- An old entry is now replaced, or names something that no longer exists (a deleted part, a dropped tool) → say which and offer to remove it.
+- The file has more than about 30 entries → offer one quick cleanup: list them and let the user pick what to drop.
