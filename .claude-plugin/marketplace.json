@@ -62,6 +62,36 @@
       "skills": [
         "./skills/honest-self-check"
       ]
+    },
+    {
+      "name": "seniors-approval",
+      "description": "Builds an approved plan spec by spec; each spec passes make-it-work, make-it-good and make-it-fast loops, a security audit and a load test, and needs a separate senior reviewer's approval.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/seniors-approval",
+        "./skills/always-whiteboard",
+        "./skills/code-clarity",
+        "./skills/honest-self-check"
+      ]
+    },
+    {
+      "name": "always-call-me-out",
+      "description": "Challenges the user's ideas instead of agreeing: finds the weakest point, shows what else it affects, pushes back with a concrete alternative until both agree.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/always-call-me-out"
+      ]
+    },
+    {
+      "name": "always-clean-up-after-yourself",
+      "description": "Tracks every file, folder, build output, container and process made while working, and deletes exactly those at the end; never by pattern.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/always-clean-up-after-yourself"
+      ]
     }
   ]
 }

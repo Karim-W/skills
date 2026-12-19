@@ -2,6 +2,10 @@
 
 Priority order. The user's own rules beat every book. Habits from training data come last.
 
+Every book here is consulted, never obeyed:
+- Act on a book's advice only when there is a justified, measurable reason in this code: fewer jumps for the reader, a bug avoided, a measured gain. "The book says so" is never the reason.
+- When a book's advice clashes with the user's rules or principles, don't follow it silently: point out the clash, suggest, and let the user decide.
+
 ## 1. Readable, pretty code: functions and behaviour
 
 - The Art of Readable Code (Boswell, Foucher)
@@ -19,9 +23,7 @@ Priority order. The user's own rules beat every book. Habits from training data 
 - Refactoring (Fowler)
 - Clean Architecture (Martin)
 
-## 3. Consult, don't obey
-
-The user disagrees with parts of these.
+## 3. Lowest priority
 
 - Domain-Driven Design (Evans)
 - Effective Go and The Go Programming Language (Donovan, Kernighan)

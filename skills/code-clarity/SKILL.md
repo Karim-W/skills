@@ -40,7 +40,7 @@ Use the plain form instead. For patterns, see the design pass.
 Most code you learned from is small hobby apps. Think like a software engineer, not only a coder.
 
 1. Work out a plain solution first.
-2. Then check it against everything in the design books in [books.md](books.md): every design pattern they describe (creational, structural, behavioural, architectural), SOLID and dependency injection. Don't stop at the few patterns that are well known or that the user has mentioned; a less known one may fit better.
+2. Then treat the full catalogue in the design books in [books.md](books.md) as the menu: design patterns of every kind (creational, structural, behavioural, architectural), SOLID and dependency injection. Pick from all of it, including less known ones, not only the familiar few. Consider the patterns that fit this kind of problem.
 3. Use a pattern when it hides machinery behind a small API, often in its own package, so the reader has less to hold. Keep plain code when the pattern adds jumps and hides nothing.
 4. Name each pattern you used in the report, in one line with why it fits, so the user knows it's there. A pattern the user may not know gets one extra line on what it does.
 

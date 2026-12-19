@@ -81,19 +81,21 @@ After the yes, split the whiteboard into small numbered specs:
   ## Interface
   ## Behaviour
   ## Left out
-  ## Acceptance
+  ## Success criteria
   ## Check results
   ```
-- Acceptance is a list of checks that pass or fail: a command and the output it should give, a named test, something you can see happen ("the 11th request in a minute gets 429"). Never a quality ("rate limiting works").
+- Success criteria is a list of checks that pass or fail: a command and the output it should give, a named test, something you can see happen ("the 11th request in a minute gets 429"). Never a quality ("rate limiting works").
 - The last spec of every code feature is `NN-polish`: richer errors and error codes, more logs, input checks, config mapping (see `code-clarity`, two passes). The specs before it build the lean version.
 - Index: `.claude/specs/INDEX.md`, one line per spec: `- [todo|in-progress|done|blocked] <feature>/NN-<name>: <one-line summary>`.
 - Show the user the spec names with their one-line summaries, then start on 01.
 
 ## 3. Build
 
+Every whiteboarded code feature is built with `seniors-approval`: three passes and a senior's approval per spec. The steps below are what each spec must meet.
+
 - One spec at a time, in order. Mark it in-progress in INDEX.md and in the spec before starting.
 - The user changes the design midway → go back to the whiteboard for that part and update the specs it touches.
-- When done, run every acceptance check. Under Check results, write each check, the command you ran and what it showed. Mark it done only when every check passed; otherwise say which failed.
+- When done, run every success criterion. Under Check results, write each check, the command you ran and what it showed. Mark it done only when every check passed; otherwise say which failed.
 - Name the spec when reporting: "Done: login-form/02-error-messages".
 
 ## 4. Close out
@@ -102,7 +104,7 @@ When every spec of a feature is done:
 
 1. Run the whole feature end to end through the real way in (the app, the command, the endpoint), against the whiteboard's goal and test plan. Each spec passing alone doesn't prove they work together.
 2. Write each check, the command you ran and what it showed in a Close-out section in `whiteboard.md`.
-3. Every check passed → add `- [done] <feature>: closed out` to INDEX.md and report "Feature done: <feature>" with what you ran. Any check failed → say which, and fix it as a new spec.
+3. Every check passed → add `- [done] <feature>/close-out: feature closed out` to INDEX.md and report "Feature done: <feature>" with what you ran. Any check failed → say which, and fix it as a new spec.
 
 ## Picking work back up
 

@@ -22,7 +22,7 @@ Whiteboard: rate limiting. Nothing built yet.
 - Questions (recommended in bold):
   1. Per IP or global? **Per IP**: one noisy client can't lock out everyone.
   2. Limit? **5 req/s, burst 10.**
-  3. Behind a proxy? **No**: key on RemoteAddr, ignore X-Forwarded-For.
+  3. Behind a proxy? **No**: key on the IP from RemoteAddr with the port stripped (`net.SplitHostPort`), ignore X-Forwarded-For.
 - Full whiteboard: .claude/specs/rate-limiting/whiteboard.md
 - .claude/ is git-ignored here, so specs stay local.
 ```
@@ -41,15 +41,16 @@ Limit requests per client IP, in a layer in front of every handler.
 ## Changes
 - New ratelimit.go; main.go wraps the mux.
 ## Interface
-- Over limit → 429, header Retry-After: <seconds>, body "too many requests".
+- Over limit → 429, header Retry-After: <seconds until the next token, rounded up>, body "too many requests".
 ## Behaviour
-- State: map ip -> {tokens, last_refill, last_seen}, one mutex.
+- State: map ip (port stripped) -> {tokens, last_refill, last_seen}, one mutex. The clock is passed in, so tests can control time.
 - Background: cleanup goroutine every minute drops buckets idle > 3 min.
 ## Left out
 - Proxy headers, shared limits across instances.
-## Acceptance
-- `go test ./...` passes.
-- 15 quick `curl localhost:8080/hello`: first 10 → 200, rest → 429 with Retry-After.
+## Success criteria
+- `go test ./...` passes, including `TestLimiter` with a fake clock: 10 requests from one IP → allowed, the 11th → 429 with Retry-After: 1; after 0.2 s on the fake clock → 1 more allowed.
+- Two connections from the same IP (different ports) share one bucket.
+- 20 quick `curl localhost:8080/hello` → at least one 429 with Retry-After: 1.
 - After 2 s, `curl localhost:8080/hello` → 200.
 ## Check results
 ```
@@ -59,10 +60,11 @@ Limit requests per client IP, in a layer in front of every handler.
 ```
 Done: rate-limiting/01-middleware
 
-- Added: per-IP buckets (map + mutex), cleanup goroutine every minute, 429 + Retry-After.
+- Added: per-IP buckets (map + mutex, port stripped), cleanup goroutine every minute, 429 + Retry-After.
 - Checks:
-  - `go test ./...` → ok ✓
-  - 15 curls → 10× 200, 5× 429 with Retry-After: 2 ✓
+  - `go test ./...` → ok, TestLimiter: 10 allowed, 11th 429, +1 after 0.2 s ✓
+  - same IP, two ports → one bucket ✓
+  - 20 curls → 11× 200, 9× 429 with Retry-After: 1 ✓
   - after 2 s → 200 ✓
 ```
 
@@ -71,6 +73,6 @@ Done: rate-limiting/01-middleware
 ```
 Feature done: rate-limiting
 
-- End to end via `go run .`: page loads (200), 15 curls → 10× 200 then 429, recovers after 2 s ✓
+- End to end via `go run .`: page loads (200), 20 curls → 429s with Retry-After: 1, recovers after 2 s ✓
 - Results in whiteboard.md under Close-out.
 ```

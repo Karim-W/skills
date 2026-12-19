@@ -9,7 +9,7 @@ You built it, so you see what you meant to build, not what is there. A reviewer 
 
 ## After every implementation
 
-Rate your own work out of 100, honestly. List what costs points, one line each: what is missing, untested, guessed or rough. Then ask: "Want an honest review?"
+Rate your own work out of 100, honestly. List what costs points, one line each: what is missing, untested, guessed or rough. Then ask: "Want an honest review?" Skip the ask while `seniors-approval` is running, and right after its own final blind review.
 
 ## On "yes" or "give me an honest review"
 
@@ -20,21 +20,27 @@ Ask, in one message, each with a recommended answer:
 
 ## Run one pass
 
-1. Copy the current code (including uncommitted changes) to a fresh scratch folder. Leave out git history and every file that carries context:
+1. Before copying, check the new files not yet committed (`git status --short`) for secrets (keys, tokens, credentials). Anything that holds one: tell the user and leave it out.
+2. Copy the code with [blind-copy.sh](blind-copy.sh) and start the reviewer, in one bash script, so the copy is deleted even if the run fails:
    ```
-   rsync -a --exclude .git --exclude .claude --exclude CLAUDE.md --exclude AGENTS.md \
-     --exclude rules.md --exclude principles.md --exclude node_modules <repo>/ <scratch>/
+   #!/usr/bin/env bash
+   set -euo pipefail
+   S=$(mktemp -d); [ -d "$S" ]
+   trap 'rm -rf "$S"' EXIT
+   <this skill's folder>/blind-copy.sh <repo> "$S"
+   # extra reviewer files, if any, go in "$S/.senior-review/" here
+   cd "$S" && claude -p --safe-mode --strict-mcp-config --tools "Read,Grep,Glob" \
+     --no-session-persistence -- "<reviewer prompt>" < /dev/null > <output file outside the copy>
    ```
-   If the user said yes to including rules and specs, copy those files in after.
-2. Start the reviewer as a separate Claude Code run with no user settings, no CLAUDE.md and no skills. Not a subagent: subagents inherit this session's context files.
-   ```
-   cd <scratch> && claude -p --setting-sources project --disable-slash-commands \
-     --no-session-persistence --allowedTools "Read,Grep,Glob" -- "<reviewer prompt>" < /dev/null
-   ```
-   Add the project's own build and test commands to `--allowedTools` (for example `"Bash(go test:*)"`) so the reviewer can check that the code really runs.
-3. The reviewer prompt holds only this, never the task, the conversation or your opinion:
+   - The script's header says what it copies and leaves out: no ignored files, no nested repos, no symlinks, no `.env*` (keeps `*.example`), no CLAUDE.md, AGENTS.md or `.claude/` at any depth. The copy is its own git repo, so the reviewer can't reach the project.
+   - If the user said yes to including rules and specs, copy them into `"$S/.senior-review/"` and add to the prompt: "The project's rules and specs are in .senior-review/; also check the code against them."
+3. The reviewer is a separate Claude Code run with no CLAUDE.md, skills, plugins, hooks, connectors or memory, and only read tools. Not a subagent: subagents inherit this session's context files.
+   - `--tools` decides which tools exist; `--allowedTools` alone only skips prompts and leaves write tools in place.
+   - To let the reviewer run the project's build and tests, add `Bash` to `--tools` and allow only those commands: `--allowedTools "Bash(go test:*)"`.
+   - Claude Code still passes in the account's email address; nothing else about the user.
+4. The reviewer prompt holds only this, never the task, the conversation or your opinion:
    > You are a senior engineer auditing this codebase for the first time, as an expert in its domain. Read it from its entry points. Report, most serious first, each with file:line and the evidence: bugs; anything that looks unfinished, stubbed or not wired up; security problems; code that is hard to read or follow; design that will be hard to change; dead code; missing or weak tests. Then rate the codebase out of 100 and say what costs the most points. Report only what the code shows.
-4. Delete the scratch folder when the pass is done.
+5. Delete the run script and output file when the pass is done; the copy is already gone.
 
 ## After each pass
 
