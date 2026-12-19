@@ -10,15 +10,6 @@
   },
   "plugins": [
     {
-      "name": "go-app",
-      "description": "Opinionated production Go standard for building and reviewing Go services and CLIs.",
-      "source": "./",
-      "strict": false,
-      "skills": [
-        "./skills/go-app"
-      ]
-    },
-    {
       "name": "principles",
       "description": "Records the user's principles and rules into files every session loads, so they survive compaction.",
       "source": "./",
