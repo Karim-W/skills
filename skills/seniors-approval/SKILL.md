@@ -58,7 +58,7 @@ Passes 1 and 2 loop at most 3 rounds; pass 3 has no rounds, it measures and asks
 
 ### Final tests
 
-1. All tests, plus a benchmark of the code that runs most (per request, message or command). Compare with the spec's baseline (the snapshot from when the spec started), same benchmark, same machine; a slowdown above the slowdown limit fails. Record the numbers in the spec's Check results. When the spec has an entry point, also measure TPS (requests per second the app sustains); report it, it isn't a gate unless GATES.md sets one.
+1. All tests, plus a benchmark of the code that runs most (per request, message or command). Compare with the spec's baseline (the snapshot from when the spec started), same benchmark, same machine. A slowdown above the slowdown limit fails when the work is the same. When the spec adds work on purpose (a new field, a new step), compare per unit of work (per byte, per item) where you can: unchanged per unit → report it, don't fail. Can't tell → ask the user. Record the numbers in the spec's Check results. When the spec has an entry point, also measure TPS (requests per second the app sustains); report it, it isn't a gate unless GATES.md sets one.
 2. Security audit: a separate reviewer (see "The auditors"). A way in that this change adds or makes worse fails: injection, missing login or permission checks, leaked data, unsafe input.
 3. Load test, for specs with an entry point (an endpoint, a consumer). Write a small throwaway load script in the project's own language, in a scratch folder, never committed; or use a tool already on the machine. A new tool only after the user's yes.
    - Spike: jump from nothing to the load target at once.
